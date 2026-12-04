@@ -4,39 +4,50 @@ Saayam's **Spatial** microservice stores volunteer locations in PostgreSQL + Pos
 
 ## Architecture & Deployment
 
-- **Entry point (AWS Lambda):** `geoSpatialAPI` (`us-east-1`, Python 3.13, `lambda_function.lambda_handler` → `app.py` via `serverless_wsgi`)
+- **Entry point (AWS Lambda):** `geoSpatialAPI` (`us-east-1`, Python 3.13 / `x86_64`, `lambda_function.lambda_handler` → `app.py` via `serverless_wsgi`)
 - **API Gateway:** `spatial-api` (`vzoydlfqvj`, stage `dev`), stripping `/v1/spatial` and `/dev/spatial/v0.0.1`
-- **Database:** PostgreSQL + PostGIS (`<DB_SCHEMA>.volunteer_locations`)
+- **Database:** PostgreSQL + PostGIS (`<DB_SCHEMA>.volunteer_locations`, default schema `virginia_dev_saayam_rdbms`)
 
-For full AWS, branch, and contract details, see:
-- [`API.md`](./API.md) — HTTP endpoints and examples
+For full AWS, branch, testing, and contract details, see:
+- [`API.md`](./API.md) — HTTP endpoints, defaults, response shapes, and examples
 - [`docs/INTEGRATION_CONTRACTS.md`](./docs/INTEGRATION_CONTRACTS.md) — Request/response & DB contracts
 - [`docs/DEPLOYMENT_FACTS.md`](./docs/DEPLOYMENT_FACTS.md) — Verified AWS Lambda, API Gateway, and IAM/SSM facts
 - [`docs/BRANCHES.md`](./docs/BRANCHES.md) — Branching policy (PRs target `test`)
+- [`docs/BRANCH_INVENTORY.md`](./docs/BRANCH_INVENTORY.md) — Remote branch inventory and cleanup status
+- [`docs/MATCHING_IMPROVEMENTS.md`](./docs/MATCHING_IMPROVEMENTS.md) — Nearby-volunteer matching design proposal (SP-W2-009)
+- [`docs/testing/REGRESSION_W2.md`](./docs/testing/REGRESSION_W2.md) — Week 2 regression & CI test summary
+- [`docs/testing/BASELINE_W1.md`](./docs/testing/BASELINE_W1.md) — Week 1 testing baseline
+- [Spatial GitHub Wiki](https://github.com/saayam-for-all/spatial/wiki) — Onboarding, active Lambda overview, branch policy, and error codes
 
 ## Project Structure
 
 - `app.py` — Flask routes (`/updateVolunteerLocation`, `/findNearbyVolunteers`, `/getVolunteerLocation`)
-- `lambda_function.py` — AWS Lambda handler bridging API Gateway to Flask
+- `lambda_function.py` — Active AWS Lambda handler (`geoSpatialAPI`) bridging API Gateway to Flask
 - `location.py` — Geocoding (Nominatim), DB connection, and PostGIS queries
 - `sql_query.py` — Parameterized SQL builders and schema identifier validation
+- `sql/find_nearest_volunteers.sql` — PostGIS proximity query template
 - `get_volunteer_location.py` — Latest volunteer location lookup
-- `config.py` — Environment-based DB config and validation constants
+- `config.py` — Environment-based DB config, validation constants, and `SAAYAM-*` error messages
+- `test_*.py` — Unit, security, contract, regression, and PostGIS integration tests
 
 ## Local Setup & Tests
 
 1. Create and activate a virtual environment:
    ```bash
-   python3 -m venv venv
-   source venv/bin/activate
+   python3 -m venv .venv
+   source .venv/bin/activate
    ```
 2. Install dependencies:
    ```bash
    pip install -r requirements.txt -r requirements-dev.txt
    ```
-3. Configure `.env` from `.env.example` and run the test suite:
+3. Configure `.env` from `.env.example` and run the hermetic unit test suite (matches CI):
    ```bash
-   pytest
+   python -m pytest -v -m "not integration"
+   ```
+   To also run DB-backed PostGIS integration tests (`test_integration_db.py`), provision a local PostGIS instance with `tests/sql/setup_local.sql` and run:
+   ```bash
+   python -m pytest -v -m integration
    ```
 4. Run the Flask app locally:
    ```bash
