@@ -5,19 +5,14 @@ import psycopg2.extras
 import config
 import requests
 
-from config import db_config,NOMINATIM_USER_AGENT
+from config import NOMINATIM_USER_AGENT
 from urllib.parse import quote 
 from util import calculate_distance
 from sql_query import build_insert_volunteer_location_sql, get_geography_point
 
-# def get_db_connection():
-#     """
-#     Create and return a new PostgreSQL connection using db_config.
-#     """
-#     return psycopg2.connect(**db_config)
-
 def get_db_connection():
-    return psycopg2.connect(**db_config)
+    """Create and return a new PostgreSQL connection."""
+    return psycopg2.connect(**config.get_db_config())
 
 def process_location_data(user_id, lat, lon, timestamp):
     """

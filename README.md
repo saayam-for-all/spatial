@@ -21,7 +21,8 @@ For full AWS, branch, and contract details, see:
 - `location.py` — Geocoding (Nominatim), DB connection, and PostGIS queries
 - `sql_query.py` — Parameterized SQL builders and schema identifier validation
 - `get_volunteer_location.py` — Latest volunteer location lookup
-- `config.py` — Environment-based DB config and validation constants
+- `config.py` — DB config (`get_db_config()`) and validation constants
+- `aws_param_store.py` — Optional DB credentials from AWS SSM Parameter Store
 
 ## Local Setup & Tests
 
@@ -42,3 +43,9 @@ For full AWS, branch, and contract details, see:
    ```bash
    python app.py
    ```
+
+## Database Credentials
+
+By default the app reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`.
+
+To use AWS SSM Parameter Store instead, set `PARAM_STORE_PARAM_NAME` to a `SecureString` parameter holding a JSON object with the keys `HOST`, `PORT`, `USERNAME`, `PASSWORD`, `DATABASE NAME` and optionally `SSL` (a PostgreSQL `sslmode`). `DB_SCHEMA` is still read from the environment. The Lambda role needs `ssm:GetParameter` (plus `kms:Decrypt` for a customer-managed key). A successful lookup is cached until the process restarts.

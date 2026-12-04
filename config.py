@@ -2,13 +2,29 @@
 import os
 
 
-db_config = {
-    "host": os.environ.get("DB_HOST"),
-    "port": os.environ.get("DB_PORT", "5432"),  # default Postgres port
-    "dbname": os.environ.get("DB_NAME"),
-    "user": os.environ.get("DB_USER"),
-    "password": os.environ.get("DB_PASSWORD"),
-}
+def get_db_config():
+    """
+    Return psycopg2 connection arguments. Read on each call, not at import.
+
+    If PARAM_STORE_PARAM_NAME is set, credentials come from that AWS SSM
+    Parameter Store parameter, with no fallback if the lookup fails.
+    Otherwise they come from the DB_* environment variables.
+    """
+    param_name = os.environ.get("PARAM_STORE_PARAM_NAME")
+    if param_name:
+        # Imported here so that environment-variable setups never load boto3.
+        from aws_param_store import load_db_config
+        return load_db_config(param_name)
+
+    return {
+        "host": os.environ.get("DB_HOST"),
+        "port": os.environ.get("DB_PORT", "5432"),  # default Postgres port
+        "dbname": os.environ.get("DB_NAME"),
+        "user": os.environ.get("DB_USER"),
+        "password": os.environ.get("DB_PASSWORD"),
+    }
+
+
 # --- Schema & table names ---
 SCHEMA = os.environ.get("DB_SCHEMA", "virginia_dev_saayam_rdbms")
 
