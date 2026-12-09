@@ -36,7 +36,7 @@ Stores or updates a volunteer's current location. Supports GPS coordinates (pref
 - `longitude`: `-180` to `180` (number)
 
 **Responses:**
-- `200 OK`: `{"message": "Location updated successfully", "data": { ... }}`
+- `200 OK`: `{"message": "Location updated successfully", "data": {"latitude": 37.3382, "longitude": -121.8863}}`
 - `400 Bad Request`: `{"error": "<validation message>"}` (missing/invalid JSON, `user_id`, coordinates, or unresolvable address)
 - `500 Internal Server Error`: `{"error": "<process failed>"}` (DB insert/update rolled back)
 
@@ -61,13 +61,13 @@ Finds nearest available volunteers using PostGIS.
 
 - `latitude`, `longitude` (required): finite numbers in `[-90, 90]` and `[-180, 180]`.
 - `unit` (optional, default `"km"`): `"km"` or `"miles"`.
-- `radius` (optional): search radius in `unit`.
+- `radius` (optional, default `25` km): search radius in `unit` (effective value must be `> 0` and `<= 1000` km).
 - `radius_km` (optional, legacy): if provided, takes precedence over `radius` and is treated as km.
-- `is_calamity` (optional, default `false`): if `true`, overrides radius to `CALAMITY_RADIUS_KM`.
-- `limit` (optional, default `config.DEFAULT_LIMIT`): integer `1..MAX_SEARCH_LIMIT`.
+- `is_calamity` (optional, default `false`): if truthy, overrides radius to `CALAMITY_RADIUS_KM` (`200` km).
+- `limit` (optional, default `10`): integer `1..50` (`config.MAX_SEARCH_LIMIT`).
 
 **Responses:**
-- `200 OK`: `{"volunteers": [ ... ]}`
+- `200 OK`: `{"volunteers": [{"user_id": "..."}]}`
 - `400 Bad Request`: `{"error": "<validation message>"}`
 - `500 Internal Server Error`: `{"error": "<find failed>"}`
 
@@ -81,10 +81,10 @@ Fetches the latest stored location for a volunteer.
 - `user_id` (required)
 
 **Responses:**
-- `200 OK`: `{ ... }` (latest location record)
-- `400 Bad Request`: `{"error": "<user_id required>"}`
-- `404 Not Found`: `{"error": "<location not found>"}`
-- `500 Internal Server Error`: `{"error": "<get failed>"}`
+- `200 OK`: `{"user_id": "...", "latitude": 37.3382, "longitude": -121.8863, "last_updated": "<ISO-8601 timestamp or null>"}`
+- `400 Bad Request`: `{"error": "SAAYAM-10002: User ID is required..."}`
+- `404 Not Found`: `{"error": "SAAYAM-10005: User location not found..."}`
+- `500 Internal Server Error`: `{"error": "SAAYAM-10501: Failed to get location..."}`
 
 ---
 
