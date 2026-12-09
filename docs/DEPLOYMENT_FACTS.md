@@ -11,7 +11,7 @@ Status labels used below:
 | Label | Meaning |
 | --- | --- |
 | **Verified** | Confirmed from repository source, Git history, the AWS inventory in this document, or a recorded team-lead decision |
-| **Reported** | Stated by another team and not yet verified with the team that owns the behavior |
+| **Accepted** | Team-provided confirmation adopted for this issue. The source is recorded with the fact |
 | **Unknown** | Needs AWS console, DevSecOps, or owner confirmation |
 | **Decision** | Organization process rule recorded on #47 (2026-11-10) |
 
@@ -37,10 +37,10 @@ Inventory of every `lambda_handler` defined in the repository:
 
 | # | File | Handler string (typical) | Purpose | Likely status |
 | --- | --- | --- | --- | --- |
-| A | [`lambda_function.py`](../lambda_function.py) | `lambda_function.lambda_handler` | Bridges API Gateway to Flask (`serverless_wsgi`). Strips `/v1/spatial` and `/dev/spatial/v0.0.1`, then routes to `app.py`. | **Verified** active handler of `geoSpatialAPI`. Frontend usage confirmed |
-| B | [`find_nearest_volunteers.py`](../find_nearest_volunteers.py) | `find_nearest_volunteers.lambda_handler` | Standalone POST nearby-volunteer search using tile-based lookup and older `user_location` / `users` tables | **Not an active handler** in the completed `us-east-1` inventory. File retained |
-| C | [`get_user_location.py`](../get_user_location.py) | `get_user_location.lambda_handler` | Standalone GET location by `user_id` path parameter; older schema | **Not an active handler** in the completed `us-east-1` inventory. File retained |
-| D | [`put_user_location.py`](../put_user_location.py) | `put_user_location.lambda_handler` | Standalone POST location update (IP / address); older schema | **Not an active handler** in the completed `us-east-1` inventory. File retained |
+| A | [`lambda_function.py`](../lambda_function.py) | `lambda_function.lambda_handler` | Bridges API Gateway to Flask (`serverless_wsgi`). Strips `/v1/spatial` and `/dev/spatial/v0.0.1`, then routes to `app.py`. | **Verified** active handler of `geoSpatialAPI`. Frontend and backend usage accepted |
+| B | [`find_nearest_volunteers.py`](../find_nearest_volunteers.py) | `find_nearest_volunteers.lambda_handler` | Standalone POST nearby-volunteer search using tile-based lookup and older `user_location` / `users` tables | No active deployment or runtime dependency identified. File retained pending maintainer deletion approval |
+| C | [`get_user_location.py`](../get_user_location.py) | `get_user_location.lambda_handler` | Standalone GET location by `user_id` path parameter; older schema | No active deployment or runtime dependency identified. File retained pending maintainer deletion approval |
+| D | [`put_user_location.py`](../put_user_location.py) | `put_user_location.lambda_handler` | Standalone POST location update (IP / address); older schema | No active deployment or runtime dependency identified. File retained pending maintainer deletion approval |
 
 Flask routes served when handler A is configured ([`app.py`](../app.py)):
 
@@ -73,7 +73,8 @@ The `us-east-1` inventory is complete for this task. Team lead confirmation reco
 1. `geoSpatialAPI` is the only active Lambda identified. Its handler is `lambda_function.lambda_handler`.
 2. `spatial-dev` and `updatedgeospatialapi` have no triggers. AWS deletion of those functions still needs admin approval.
 3. Handlers B, C, and D do not appear on any function in that inventory. The three Python files stay in the repository until explicit deletion approval.
-4. Frontend usage of `geoSpatialAPI` and `/updateVolunteerLocation` is confirmed. See section 9. That confirmation does not prove the three files have no other caller. Backend verification of nearest-volunteer search remains pending.
+4. Rashmi Bilaskar's 2026-12-08 confirmation is accepted for this issue: both the frontend and backend teams use `geoSpatialAPI`. The frontend uses `/updateVolunteerLocation`. The backend uses it for nearby-volunteer matching. No further backend confirmation is required for #57.
+5. No active deployment or runtime dependency was identified for handlers B, C, and D. The three Python files stay in the repository until explicit maintainer approval for deletion.
 
 ---
 
@@ -82,8 +83,8 @@ The `us-east-1` inventory is complete for this task. Team lead confirmation reco
 | Fact | Status | Source |
 | --- | --- | --- |
 | Clients call `v1/spatial/...` (webapp and mobileapp endpoint maps) | **Verified** | Client `endpoints.json` (see SP-W1-011) |
-| Frontend team uses one Spatial API: `geoSpatialAPI`, endpoint `/updateVolunteerLocation` | **Verified** | Rashmi Bilaskar, frontend team, 2026-12-08 |
-| Backend team uses `geoSpatialAPI` for nearest volunteer searches | **Reported** | Rashmi Bilaskar, 2026-12-08. Not verified with the backend team |
+| Frontend team uses one Spatial API: `geoSpatialAPI`, endpoint `/updateVolunteerLocation` | **Accepted** | Rashmi Bilaskar, frontend team, 2026-12-08. Accepted for SP-W1-008 |
+| Backend team uses the same `geoSpatialAPI` Lambda for nearby-volunteer matching | **Accepted** | Rashmi Bilaskar, 2026-12-08. Accepted for SP-W1-008. No separate backend confirmation is required for this issue |
 | Cognito authentication and authorization are owned by the **frontend** team | **Decision** | [#47](https://github.com/saayam-for-all/spatial/issues/47) (2026-11-10) |
 | Whether the Spatial API Gateway stage still requires a Cognito authorizer on the Spatial side | **Verified** | `spatial-api` (`vzoydlfqvj`, stage `dev`) has `COGNITO_USER_POOLS` on `POST /updateVolunteerLocation` and `POST /findNearbyVolunteers`; `ANY /{proxy+}` has `NONE` |
 | Authorizer type / name on `v1/spatial` today | **Verified** | `COGNITO_USER_POOLS` on `POST /updateVolunteerLocation` and `POST /findNearbyVolunteers` (`vzoydlfqvj`, stage `dev`); `NONE` on `ANY /{proxy+}` |
@@ -121,10 +122,10 @@ Use during the AWS review; mark items **Verified** when complete.
 - [x] Confirm API Gateway routes for `v1/spatial` → which Lambda (`geoSpatialAPI` via `spatial-api` `vzoydlfqvj`)
 - [x] Match handlers B–D to the completed inventory: none is an active handler
 - [x] Inspect `saayam-for-all/webapp` and `saayam-for-all/mobileapp` on `test` and `dev` (section 9)
-- [x] Frontend usage confirmed: Rashmi Bilaskar, 2026-12-08. The frontend uses `geoSpatialAPI` and `/updateVolunteerLocation`
+- [x] Frontend and backend usage accepted from Rashmi Bilaskar, 2026-12-08: both teams use `geoSpatialAPI`. Frontend uses `/updateVolunteerLocation`. Backend uses it for nearby-volunteer matching
 - [x] For the active function: wiki page published ([`Active-Lambda-geoSpatialAPI`](https://github.com/saayam-for-all/spatial/wiki/Active-Lambda-geoSpatialAPI)); request CloudWatch for the Team Lead (`geoSpatialAPI`)
-- [ ] Backend confirmation that nearest volunteer search uses `geoSpatialAPI`. The frontend team reported this on 2026-12-08. It is not verified with the backend team
-- [ ] Confirm whether any other consumer calls handlers B–D before deleting those files
+- [x] No active deployment or runtime dependency identified for handlers B–D
+- [ ] Delete the three legacy Python files only after explicit maintainer approval
 - [ ] For each **inactive** function: propose deletion (admin approval: `spatial-dev`, `updatedgeospatialapi`)
 - [ ] Resume SP-W1-013 (SSM) against `geoSpatialAPI` once `ssm:GetParameter` + `kms:Decrypt` are added to `geoSpatialAPI-role-2xvfn4j0`
 
@@ -138,7 +139,7 @@ Use during the AWS review; mark items **Verified** when complete.
 | SP-W1-009 | Prefer “frontend owns Cognito”; API Gateway enforces `COGNITO_USER_POOLS` on POST routes (`ANY /{proxy+}` has `NONE`) |
 | SP-W1-011 | Client paths assume `v1/spatial` and a Cognito token attached by the frontend |
 | SP-W2-007 | Wiki page for active Lambda `geoSpatialAPI` and the three Git branches (`test` / `dev` / `main`) |
-| SP-W1-008 | Legacy handler audit and retention decision (section 9). Frontend usage is confirmed. Repository deletion of B–D is on hold |
+| SP-W1-008 | Legacy handler audit and retention decision (section 9). Team usage of `geoSpatialAPI` is accepted. Repository deletion of B–D awaits maintainer approval |
 
 ---
 
@@ -151,13 +152,14 @@ Use during the AWS review; mark items **Verified** when complete.
 | 2026-12-04 | Added verified `us-east-1` AWS Lambda inventory (`geoSpatialAPI` active; `updatedgeospatialapi` and `spatial-dev` inactive; `saayam-geo-spatial-lambda` not found), API Gateway (`spatial-api` `vzoydlfqvj`) and Cognito authorizer facts, and IAM role gaps (`geoSpatialAPI-role-2xvfn4j0`) |
 | 2026-12-04 | Reconciled handler inventory, checklist, and related sprint notes with verified AWS facts and published wiki pages |
 | 2026-12-08 | SP-W1-008: handler A is the verified `geoSpatialAPI` handler. Handlers B–D are not active handlers in the completed inventory. Webapp and mobileapp `test`/`dev` findings and the retention decision are in section 9 |
-| 2026-12-09 | Recorded Rashmi Bilaskar's frontend confirmation. Frontend usage of `geoSpatialAPI` and `/updateVolunteerLocation` is confirmed. Backend nearest-search usage remains reported, not verified |
+| 2026-12-09 | Recorded Rashmi Bilaskar's confirmation that the frontend uses `geoSpatialAPI` and `/updateVolunteerLocation` |
+| 2026-12-09 | Accepted that confirmation for both frontend and backend usage. No active deployment or runtime dependency was identified for handlers B–D. Deletion still requires maintainer approval |
 
 ---
 
 ## 9. Legacy dependency audit (SP-W1-008)
 
-Audited on 2026-12-08 against the repository tree, then updated on 2026-12-09 with the frontend confirmation. The three files were not modified. **Decision: retain all three until explicit deletion approval.** They are not active Lambda handlers in the completed `us-east-1` inventory. That is not a finding that the files are completely unused.
+Audited on 2026-12-08 against the repository tree, then updated on 2026-12-09 with the accepted team confirmation. The three files were not modified. **No active deployment or runtime dependency was identified for the three standalone handlers.** **Decision: retain all three until explicit maintainer approval for deletion.**
 
 None of the three modules is imported by `app.py`, the test suite, `.github/workflows/ci.yml`, or a packaging file. CI imports `app` only. Documentation references in this file and in `docs/MATCHING_IMPROVEMENTS.md` are documentation, not runtime calls. The historical `lambda-ci-test-sudarshan` branch named `find_nearest_volunteers.lambda_handler` for `saayam-geo-spatial-lambda`; that function was not found in `us-east-1`.
 
@@ -165,9 +167,9 @@ On the current tree, `get_user_location` imports. `find_nearest_volunteers` and 
 
 | Legacy file | Current replacement | Internal dependencies | Deployment evidence | Frontend verification | Recommended action |
 | --- | --- | --- | --- | --- | --- |
-| `find_nearest_volunteers.py` | `POST /findNearbyVolunteers` in `app.py`, through `location.find_nearest_volunteers_postgis` and `sql/find_nearest_volunteers.sql` | Not imported by application code or tests. Import fails on current `util.py`. DB: unqualified `users`, `user_location`, `volunteer_details`. Env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (required, no defaults) | Handler string is not on `geoSpatialAPI`, `updatedgeospatialapi`, or `spatial-dev`. Historical function name was not found | Frontend usage confirmed. This endpoint is not the Spatial API the frontend team uses | Retain |
-| `get_user_location.py` | `GET /getVolunteerLocation` in `app.py`, through `get_volunteer_location.get_latest_location_from_db` | Not imported by application code or tests. The module imports on the current tree. DB: `users` joined to `user_location`, path parameter `user_id`. Same five required DB env vars | Handler string is not on any inventoried function | Frontend usage confirmed. This endpoint is not the Spatial API the frontend team uses | Retain |
-| `put_user_location.py` | `POST /updateVolunteerLocation` in `app.py`, through `location.process_location_data` | Not imported by application code or tests. Import fails on current `util.py`. DB writes: `user_location`, `users`, `volunteer_details`, using source IP or address. Same five required DB env vars | Handler string is not on any inventoried function | Frontend usage confirmed for the Flask route on `geoSpatialAPI`, not for this standalone handler | Retain |
+| `find_nearest_volunteers.py` | `POST /findNearbyVolunteers` in `app.py`, through `location.find_nearest_volunteers_postgis` and `sql/find_nearest_volunteers.sql` | Not imported by application code or tests. Import fails on current `util.py`. DB: unqualified `users`, `user_location`, `volunteer_details`. Env: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (required, no defaults) | Not an active handler in the completed inventory. Historical function name was not found | No active runtime dependency. Accepted usage is `geoSpatialAPI` for nearby-volunteer matching, not this handler | Retain until maintainer approval |
+| `get_user_location.py` | `GET /getVolunteerLocation` in `app.py`, through `get_volunteer_location.get_latest_location_from_db` | Not imported by application code or tests. The module imports on the current tree. DB: `users` joined to `user_location`, path parameter `user_id`. Same five required DB env vars | Handler string is not on any inventoried function | No active runtime dependency. Not part of the accepted frontend or backend usage | Retain until maintainer approval |
+| `put_user_location.py` | `POST /updateVolunteerLocation` in `app.py`, through `location.process_location_data` | Not imported by application code or tests. Import fails on current `util.py`. DB writes: `user_location`, `users`, `volunteer_details`, using source IP or address. Same five required DB env vars | Handler string is not on any inventoried function | No active runtime dependency. Accepted frontend usage is the Flask route on `geoSpatialAPI`, not this handler | Retain until maintainer approval |
 
 The replacements are the current product routes. They are not drop-in copies. Search and read use `DB_SCHEMA` (default `virginia_dev_saayam_rdbms`) and `volunteer_locations`. The update route stores GPS or a Nominatim address. It does not geocode from the caller IP or write `users` and `volunteer_details`.
 
@@ -186,14 +188,14 @@ No AWS calls were made. These clones were read only.
 
 `findNearbyVolunteers`, `getVolunteerLocation`, and the three handler module names do not appear in the `test` or `dev` trees above. Both clients post through Axios (`webapp/src/services/api.js:6`, `mobileapp/services/api.js:5`) and attach a Cognito ID token. They do not name `geoSpatialAPI` in source. The frontend confirmation below names that Lambda.
 
-### Frontend team confirmation
+### Team confirmation accepted for SP-W1-008
 
-On 2026-12-08, Rashmi Bilaskar of the frontend team confirmed:
+On 2026-12-08, Rashmi Bilaskar confirmed:
 
-- The frontend team uses one Spatial API.
-- The Lambda function used is `geoSpatialAPI`.
-- The API endpoint used is `/updateVolunteerLocation`.
+- The frontend and backend teams use the same `geoSpatialAPI` Lambda.
+- The frontend uses `/updateVolunteerLocation`.
+- The backend uses that Lambda for nearby-volunteer matching.
 
-That is direct confirmation of frontend usage. It matches the webapp call site in `ProtectedRoute.jsx` and the endpoint maps above. The mobileapp tracker is still only a definition in the inspected branches. Rashmi's confirmation covers the frontend team, not a second call site in those trees.
+This issue accepts that team-provided confirmation. No separate backend confirmation is required to finish the repository cleanup documentation. The frontend portion matches the webapp call site in `ProtectedRoute.jsx` and the endpoint maps above. The mobileapp tracker remains a definition in the inspected branches, with no other file calling it there.
 
-Rashmi also reported that the backend team uses the same Lambda for nearest volunteer searches. That report is not verification from the backend team. Backend confirmation, and any check for other external consumers, remain pending. The three legacy Python files stay in the repository until explicit maintainer approval.
+No active deployment or runtime dependency was identified for `find_nearest_volunteers.lambda_handler`, `get_user_location.lambda_handler`, or `put_user_location.lambda_handler`. They are absent from the completed `us-east-1` inventory, they are not imported by application code, tests, CI, or packaging, and the accepted team usage points at `geoSpatialAPI` instead. The three Python files stay in the repository until a maintainer explicitly approves deletion.
