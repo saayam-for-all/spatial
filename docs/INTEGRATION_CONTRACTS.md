@@ -37,8 +37,16 @@ Stores or updates a volunteer's current location. Supports GPS coordinates (pref
 
 **Responses:**
 - `200 OK`: `{"message": "Location updated successfully", "data": {"latitude": 37.3382, "longitude": -121.8863}}`
-- `400 Bad Request`: `{"error": "<validation message>"}` (missing/invalid JSON, `user_id`, coordinates, or unresolvable address)
-- `500 Internal Server Error`: `{"error": "<process failed>"}` (DB insert/update rolled back)
+- `400 Bad Request`:
+  - `SAAYAM-10001` — request body is not valid JSON
+  - `SAAYAM-10002` — `user_id` missing
+  - `SAAYAM-10006` — `latitude`/`longitude` present but not numeric
+  - `SAAYAM-10007` — `latitude`/`longitude` present but out of range
+  - `SAAYAM-10003` — `address` given but could not be geocoded
+  - `SAAYAM-10004` — neither coordinates nor address given
+- `500 Internal Server Error`: `SAAYAM-10500` — database write failed
+
+> Note: `SAAYAM-10004` ("Latitude and longitude are required") is reused above for the "neither input given" case. A dedicated code, `SAAYAM-10008` (`ERROR_MISSING_LOCATION_INPUT`, "Missing location input"), already exists in `config.py` for exactly this case but isn't wired into `app.py`. Not fixed here — flagging for a future cleanup.
 
 ---
 
@@ -68,8 +76,15 @@ Finds nearest available volunteers using PostGIS.
 
 **Responses:**
 - `200 OK`: `{"volunteers": [{"user_id": "..."}]}`
-- `400 Bad Request`: `{"error": "<validation message>"}`
-- `500 Internal Server Error`: `{"error": "<find failed>"}`
+- `400 Bad Request` (checked in this order):
+  - `SAAYAM-10001` — request body is not valid JSON, or not an object
+  - `SAAYAM-10004` — `latitude`/`longitude` missing
+  - `SAAYAM-10006` — `latitude`/`longitude` present but not numeric
+  - `SAAYAM-10007` — `latitude`/`longitude` present but out of range
+  - `SAAYAM-10011` — `unit` is not `"km"` or `"miles"`
+  - `SAAYAM-10010` — `limit` is not an integer in `1..50`
+  - `SAAYAM-10009` — `radius`/`radius_km` not numeric, or effective radius (after unit conversion) is `<= 0` or `> 1000` km
+- `500 Internal Server Error`: `SAAYAM-10502` — database query failed
 
 ---
 
