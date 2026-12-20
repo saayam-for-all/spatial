@@ -22,8 +22,8 @@ Status labels used below:
 | Default working branch is **`test`** | **Decision** | [#47](https://github.com/saayam-for-all/spatial/issues/47) (2026-11-10) |
 | Team Lead merges into **`dev`** and **`main`** | **Decision** | [#47](https://github.com/saayam-for-all/spatial/issues/47) (2026-11-10) |
 | Engineers open pull requests against **`test`** | **Decision** | Follows default-branch rule |
-| `main` currently contains primarily README and LICENSE | **Verified** | Git history on `main` |
-| Sprint security and reliability fixes are on `dev` (#43–#45, #48); SP-W1-006 was also applied on `test` (#50) | **Verified** | GitHub pull requests |
+| `main` currently contains primarily README and LICENSE | **Verified** | Git history on `main` (`e322083`) |
+| Sprint security, reliability, testing, and documentation updates through PR #78 are on `test` (`f1b2d66`); `dev` (`bbcc977`) has PRs #43–#45, #48, #53 (geocoder timeout), and #56 (authorization findings) | **Verified** | GitHub pull requests |
 
 See also: [`docs/BRANCHES.md`](./BRANCHES.md).
 
@@ -35,10 +35,10 @@ Inventory of every `lambda_handler` defined in the repository:
 
 | # | File | Handler string (typical) | Purpose | Likely status |
 | --- | --- | --- | --- | --- |
-| A | [`lambda_function.py`](../lambda_function.py) | `lambda_function.lambda_handler` | Bridges API Gateway to Flask (`serverless_wsgi`). Strips `/v1/spatial` and `/dev/spatial/v0.0.1`, then routes to `app.py`. | Intended current entry for `v1/spatial` — **Unknown** whether AWS runs this handler today |
-| B | [`find_nearest_volunteers.py`](../find_nearest_volunteers.py) | `find_nearest_volunteers.lambda_handler` | Standalone POST nearby-volunteer search using tile-based lookup and older `user_location` / `users` tables | Legacy — **Unknown** if still deployed |
-| C | [`get_user_location.py`](../get_user_location.py) | `get_user_location.lambda_handler` | Standalone GET location by `user_id` path parameter; older schema | Legacy — **Unknown** if still deployed |
-| D | [`put_user_location.py`](../put_user_location.py) | `put_user_location.lambda_handler` | Standalone POST location update (IP / address); older schema | Legacy — **Unknown** if still deployed |
+| A | [`lambda_function.py`](../lambda_function.py) | `lambda_function.lambda_handler` | Bridges API Gateway to Flask (`serverless_wsgi`). Strips `/v1/spatial` and `/dev/spatial/v0.0.1`, then routes to `app.py`. | **Verified Active** — live target for `geoSpatialAPI` (`us-east-1`); see AWS inventory table below |
+| B | [`find_nearest_volunteers.py`](../find_nearest_volunteers.py) | `find_nearest_volunteers.lambda_handler` | Standalone POST nearby-volunteer search using tile-based lookup and older `user_location` / `users` tables | Legacy — not bound to any active `us-east-1` Lambda; confirm unused with frontend before deleting |
+| C | [`get_user_location.py`](../get_user_location.py) | `get_user_location.lambda_handler` | Standalone GET location by `user_id` path parameter; older schema | Legacy — not bound to any active `us-east-1` Lambda; confirm unused with frontend before deleting |
+| D | [`put_user_location.py`](../put_user_location.py) | `put_user_location.lambda_handler` | Standalone POST location update (IP / address); older schema | Legacy — not bound to any active `us-east-1` Lambda; confirm unused with frontend before deleting |
 
 Flask routes served when handler A is configured ([`app.py`](../app.py)):
 
@@ -53,7 +53,7 @@ Flask routes served when handler A is configured ([`app.py`](../app.py)):
 | Fact | Status | Source |
 | --- | --- | --- |
 | Branch `lambda-ci-test-sudarshan` referenced Lambda **`saayam-geo-spatial-lambda`** (`us-east-1`), Python 3.9, handler **`find_nearest_volunteers.lambda_handler`** | **Verified** (Git history only) | Branch audit / [#47](https://github.com/saayam-for-all/spatial/issues/47) |
-| Whether that function still exists or still uses that handler | **Unknown** | Needs AWS |
+| Whether that function still exists or still uses that handler | **Verified (Not found)** | Checked `us-east-1` on 2026-12-04 — `saayam-geo-spatial-lambda` does not exist |
 
 ### AWS Lambda inventory (`us-east-1`, Verified 2026-12-04)
 
@@ -114,10 +114,10 @@ Use during the AWS review; mark items **Verified** when complete.
 - [x] For each: **function name**, **runtime**, **handler**, **last modified**, **last invoke** (if available)
 - [x] Match handler string to row A–D above (or “other”)
 - [x] Confirm API Gateway routes for `v1/spatial` → which Lambda (`geoSpatialAPI` via `spatial-api` `vzoydlfqvj`)
-- [ ] Confirm whether B–D are invoked by the frontend or are orphaned
-- [ ] For each **active** function: draft wiki page; request CloudWatch for the Team Lead (`geoSpatialAPI`)
+- [x] For each **active** function: publish wiki page ([`Active-Lambda-geoSpatialAPI`](https://github.com/saayam-for-all/spatial/wiki/Active-Lambda-geoSpatialAPI)); request CloudWatch for the Team Lead (`geoSpatialAPI`)
+- [ ] Confirm whether B–D are referenced by any frontend or other region before deleting from repo
 - [ ] For each **inactive** function: propose deletion (admin approval: `spatial-dev`, `updatedgeospatialapi`)
-- [ ] Only then resume SP-W1-013 (SSM) against the live function (needs `ssm:GetParameter` + `kms:Decrypt` on `geoSpatialAPI-role-2xvfn4j0`)
+- [ ] Resume SP-W1-013 (SSM) against `geoSpatialAPI` once `ssm:GetParameter` + `kms:Decrypt` are added to `geoSpatialAPI-role-2xvfn4j0`
 
 ---
 
@@ -125,10 +125,10 @@ Use during the AWS review; mark items **Verified** when complete.
 
 | ID | Impact of this document |
 | --- | --- |
-| SP-W1-013 | Blocked until the live handler and SSM facts are known |
-| SP-W1-009 | Prefer “frontend owns Cognito”; add Spatial-side checks only if API Gateway still requires them or product asks |
+| SP-W1-013 | Live handler confirmed (`geoSpatialAPI`); blocked on IAM (`ssm:GetParameter` + `kms:Decrypt` on `geoSpatialAPI-role-2xvfn4j0`) |
+| SP-W1-009 | Prefer “frontend owns Cognito”; API Gateway enforces `COGNITO_USER_POOLS` on POST routes (`ANY /{proxy+}` has `NONE`) |
 | SP-W1-011 | Client paths assume `v1/spatial` and a Cognito token attached by the frontend |
-| SP-W2-007 | Wiki pages for active Lambdas and the three Git branches |
+| SP-W2-007 | Wiki pages for active Lambda (`geoSpatialAPI`) and the three Git branches (`test` / `dev` / `main`) |
 
 ---
 
@@ -138,3 +138,5 @@ Use during the AWS review; mark items **Verified** when complete.
 | --- | --- |
 | 2026-11-10 | Initial document: repository handler inventory, admin decisions from [#47](https://github.com/saayam-for-all/spatial/issues/47), [#46](https://github.com/saayam-for-all/spatial/issues/46) closed; Team Lead owns E4 / SP-W1-002 |
 | 2026-11-10 | Editorial pass: professional wording for repository documentation |
+| 2026-12-04 | Added verified `us-east-1` AWS Lambda inventory (`geoSpatialAPI` active; `updatedgeospatialapi` and `spatial-dev` inactive; `saayam-geo-spatial-lambda` not found), API Gateway (`spatial-api` `vzoydlfqvj`) & Cognito authorizer facts, and IAM role gaps (`geoSpatialAPI-role-2xvfn4j0`) |
+| 2026-12-04 | Reconciled handler inventory, checklist, and related sprint notes with verified AWS facts and published wiki pages |
